@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Habit Tracker</title>
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f6fa; color: #2d3436;
+      line-height: 1.5; min-height: 100vh;
+    }
+    button { cursor: pointer; font: inherit; }
+
+    /* ── Layout ────────────────────────────────────────────────── */
+    .app { max-width: 960px; margin: 0 auto; padding: 16px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0; border-bottom: 2px solid #dfe6e9; margin-bottom: 16px;
+    }
+    header h1 { font-size: 1.4rem; }
+    .header-actions { display: flex; gap: 8px; }
+
+    /* ── Navigation bar ───────────────────────────────────────── */
+    .nav-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 8px;
+    }
+    .nav-bar .nav-arrows { display: flex; align-items: center; gap: 8px; }
+    .nav-bar .nav-arrows button {
+      background: #fff; border: 1px solid #dfe6e9; border-radius: 6px;
+      padding: 6px 12px; font-size: 1rem;
+    }
+    .nav-bar .nav-arrows button:hover { background: #dfe6e9; }
+    .nav-bar .nav-label { font-weight: 600; font-size: 1.1rem; min-width: 180px; text-align: center; }
+    .nav-bar .today-btn {
+      background: #6c5ce7; color: #fff; border: none; border-radius: 6px;
+      padding: 6px 14px; font-size: .85rem;
+    }
+    .nav-bar .today-btn:hover { background: #5a4bd1; }
+
+    /* ── View tabs ─────────────────────────────────────────────── */
+    .view-tabs { display: flex; gap: 4px; }
+    .view-tabs button {
+      background: #fff; border: 1px solid #dfe6e9; border-radius: 6px;
+      padding: 6px 14px; font-size: .85rem;
+    }
+    .view-tabs button.active { background: #6c5ce7; color: #fff; border-color: #6c5ce7; }
+    .view-tabs button:hover:not(.active) { background: #dfe6e9; }
+
+    /* ── Monthly calendar grid ─────────────────────────────────── */
+    .calendar-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+      background: #dfe6e9; border-radius: 8px; overflow: hidden;
+    }
+    .calendar-grid .day-header {
+      background: #636e72; color: #fff; text-align: center;
+      padding: 8px 4px; font-size: .75rem; font-weight: 600; text-transform: uppercase;
+    }
+    .calendar-grid .day-cell {
+      background: #fff; min-height: 90px; padding: 4px 6px;
+      cursor: pointer; position: relative; transition: background .15s;
+    }
+    .calendar-grid .day-cell:hover { background: #f0efff; }
+    .calendar-grid .day-cell.outside { background: #f0f0f0; color: #b2bec3; }
+    .calendar-grid .day-cell.today { outline: 2px solid #6c5ce7; outline-offset: -2px; }
+    .calendar-grid .day-cell .day-number { font-size: .8rem; font-weight: 600; margin-bottom: 2px; }
+    .calendar-grid .day-cell .event-chip {
+      font-size: .65rem; padding: 1px 4px; border-radius: 3px;
+      margin-bottom: 1px; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; color: #fff;
+    }
+    .calendar-grid .day-cell .more-label { font-size: .6rem; color: #636e72; }
+    .calendar-grid .day-cell .note-indicator {
+      position: absolute; top: 4px; right: 6px; width: 6px; height: 6px;
+      border-radius: 50%; background: #fdcb6e;
+    }
+
+    /* ── Weekly view ───────────────────────────────────────────── */
+    .weekly-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+      background: #dfe6e9; border-radius: 8px; overflow: hidden;
+    }
+    .weekly-grid .week-day-header {
+      background: #636e72; color: #fff; text-align: center;
+      padding: 8px 4px; font-size: .75rem; font-weight: 600;
+    }
+    .weekly-grid .week-day-cell {
+      background: #fff; min-height: 200px; padding: 6px;
+      cursor: pointer; position: relative; transition: background .15s;
+    }
+    .weekly-grid .week-day-cell:hover { background: #f0efff; }
+    .weekly-grid .week-day-cell.today { outline: 2px solid #6c5ce7; outline-offset: -2px; }
+    .weekly-grid .week-day-cell .day-number { font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+    .weekly-grid .week-day-cell .event-chip {
+      font-size: .7rem; padding: 2px 6px; border-radius: 3px;
+      margin-bottom: 2px; color: #fff; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .weekly-grid .week-day-cell .note-indicator {
+      position: absolute; top: 4px; right: 6px; width: 6px; height: 6px;
+      border-radius: 50%; background: #fdcb6e;
+    }
+
+    /* ── Daily view ────────────────────────────────────────────── */
+    .daily-view { background: #fff; border-radius: 8px; padding: 20px; }
+    .daily-view h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    .daily-view .daily-section { margin-bottom: 20px; }
+    .daily-view .daily-section h3 {
+      font-size: .9rem; color: #636e72; margin-bottom: 8px;
+      border-bottom: 1px solid #dfe6e9; padding-bottom: 4px;
+    }
+    .daily-view .event-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 8px; border-radius: 6px; margin-bottom: 6px; background: #f8f8fc;
+    }
+    .daily-view .event-row .event-color {
+      width: 12px; height: 12px; border-radius: 3px; margin-top: 4px; flex-shrink: 0;
+    }
+    .daily-view .event-row .event-info { flex: 1; }
+    .daily-view .event-row .event-name { font-weight: 600; font-size: .9rem; }
+    .daily-view .event-row .event-note {
+      font-size: .8rem; color: #636e72; margin-top: 2px; white-space: pre-wrap;
+    }
+    .daily-view .event-row .event-actions { display: flex; gap: 4px; }
+    .daily-view .event-row .event-actions button {
+      background: none; border: 1px solid #dfe6e9; border-radius: 4px;
+      padding: 2px 8px; font-size: .75rem;
+    }
+    .daily-view .event-row .event-actions button:hover { background: #dfe6e9; }
+    .daily-view .event-row .event-actions button.remove-btn:hover { background: #ff7675; color: #fff; border-color: #ff7675; }
+    .daily-note-area textarea {
+      width: 100%; min-height: 60px; border: 1px solid #dfe6e9; border-radius: 6px;
+      padding: 8px; font: inherit; font-size: .85rem; resize: vertical;
+    }
+    .daily-note-area .save-note-btn {
+      margin-top: 6px; background: #6c5ce7; color: #fff; border: none;
+      border-radius: 6px; padding: 6px 14px; font-size: .8rem;
+    }
+    .add-event-to-day {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    }
+    .add-event-to-day select {
+      border: 1px solid #dfe6e9; border-radius: 6px; padding: 6px 10px;
+      font: inherit; font-size: .85rem; flex: 1; min-width: 150px;
+    }
+    .add-event-to-day button {
+      background: #00b894; color: #fff; border: none; border-radius: 6px;
+      padding: 6px 14px; font-size: .85rem;
+    }
+    .empty-state { color: #b2bec3; font-size: .85rem; font-style: italic; }
+
+    /* ── Modal ─────────────────────────────────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4);
+      z-index: 100; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 10px; padding: 24px; width: 90%;
+      max-width: 480px; max-height: 85vh; overflow-y: auto;
+      box-shadow: 0 8px 30px rgba(0,0,0,.15);
+    }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 16px; }
+    .modal label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+    .modal input[type="text"], .modal input[type="color"], .modal textarea {
+      width: 100%; border: 1px solid #dfe6e9; border-radius: 6px;
+      padding: 8px; font: inherit; font-size: .85rem; margin-bottom: 12px;
+    }
+    .modal input[type="color"] { height: 40px; padding: 2px; }
+    .modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+    .modal .modal-actions button {
+      padding: 8px 18px; border-radius: 6px; font-size: .85rem; border: none;
+    }
+    .modal .btn-primary { background: #6c5ce7; color: #fff; }
+    .modal .btn-primary:hover { background: #5a4bd1; }
+    .modal .btn-cancel { background: #dfe6e9; }
+    .modal .btn-cancel:hover { background: #b2bec3; }
+    .modal .btn-danger { background: #ff7675; color: #fff; }
+    .modal .btn-danger:hover { background: #d63031; }
+
+    /* ── Event type list in manager ─────────────────────────────── */
+    .event-type-list { list-style: none; margin-bottom: 16px; }
+    .event-type-list li {
+      display: flex; align-items: center; gap: 8px; padding: 8px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .event-type-list li .et-color {
+      width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0;
+    }
+    .event-type-list li .et-name { flex: 1; font-size: .9rem; }
+    .event-type-list li button {
+      background: none; border: 1px solid #dfe6e9; border-radius: 4px;
+      padding: 2px 8px; font-size: .75rem;
+    }
+    .event-type-list li button:hover { background: #dfe6e9; }
+    .event-type-list li button.et-delete:hover { background: #ff7675; color: #fff; border-color: #ff7675; }
+
+    /* ── Responsive ─────────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .calendar-grid .day-cell { min-height: 60px; }
+      .weekly-grid .week-day-cell { min-height: 120px; }
+      .nav-bar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Habit Tracker</h1>
+    <div class="header-actions">
+      <button id="manage-events-btn">Manage Events</button>
+    </div>
+  </header>
+
+  <div class="nav-bar">
+    <div class="nav-arrows">
+      <button id="prev-btn">&larr;</button>
+      <span class="nav-label" id="nav-label"></span>
+      <button id="next-btn">&rarr;</button>
+      <button class="today-btn" id="today-btn">Today</button>
+    </div>
+    <div class="view-tabs">
+      <button data-view="month" class="active">Month</button>
+      <button data-view="week">Week</button>
+      <button data-view="day">Day</button>
+    </div>
+  </div>
+
+  <div id="calendar-container"></div>
+</div>
+
+<!-- ── Manage Event Types Modal ──────────────────────────────── -->
+<div class="modal-overlay" id="modal-manage">
+  <div class="modal">
+    <h2>Manage Event Types</h2>
+    <ul class="event-type-list" id="event-type-list"></ul>
+    <h3 style="font-size:.9rem;margin-bottom:8px;" id="et-form-title">Add New Event Type</h3>
+    <label for="et-name">Name</label>
+    <input type="text" id="et-name" placeholder="e.g. School Drop Off">
+    <label for="et-color">Color</label>
+    <input type="color" id="et-color" value="#6c5ce7">
+    <div class="modal-actions">
+      <button class="btn-cancel" id="et-cancel">Close</button>
+      <button class="btn-primary" id="et-save">Add</button>
+    </div>
+    <input type="hidden" id="et-edit-id" value="">
+  </div>
+</div>
+
+<!-- ── Event Note Modal ──────────────────────────────────────── -->
+<div class="modal-overlay" id="modal-event-note">
+  <div class="modal">
+    <h2 id="event-note-title">Event Note</h2>
+    <label for="event-note-text">Note</label>
+    <textarea id="event-note-text" rows="4" placeholder="Add a note for this event..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="en-cancel">Cancel</button>
+      <button class="btn-primary" id="en-save">Save</button>
+    </div>
+    <input type="hidden" id="en-date" value="">
+    <input type="hidden" id="en-event-id" value="">
+  </div>
+</div>
+
+<script>
+// ── Data layer (localStorage) ──────────────────────────────────
+const STORAGE_KEYS = { eventTypes: 'ht_eventTypes', dateEntries: 'ht_dateEntries' };
+
+function loadData(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; }
+}
+function saveData(key, data) {
+  localStorage.setItem(key, JSON.stringify(data));
+}
+
+// Event types: [{ id, name, color }]
+let eventTypes = loadData(STORAGE_KEYS.eventTypes) || [
+  { id: genId(), name: 'School Drop Off', color: '#6c5ce7' },
+  { id: genId(), name: 'Gym', color: '#00b894' },
+  { id: genId(), name: 'Meditation', color: '#fdcb6e' },
+  { id: genId(), name: 'Reading', color: '#e17055' },
+];
+
+// Date entries: { "YYYY-MM-DD": { note: "", events: [{ typeId, note }] } }
+let dateEntries = loadData(STORAGE_KEYS.dateEntries) || {};
+
+function persist() {
+  saveData(STORAGE_KEYS.eventTypes, eventTypes);
+  saveData(STORAGE_KEYS.dateEntries, dateEntries);
+}
+
+function genId() { return Math.random().toString(36).slice(2, 10); }
+function dateKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function parseKey(k) {
+  const [y,m,d] = k.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function getEntry(dk) {
+  if (!dateEntries[dk]) dateEntries[dk] = { note: '', events: [] };
+  return dateEntries[dk];
+}
+
+// ── State ──────────────────────────────────────────────────────
+let currentView = 'month'; // month | week | day
+let viewDate = new Date(); // anchor date for navigation
+const today = new Date();
+
+// ── Navigation ─────────────────────────────────────────────────
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function navigate(dir) {
+  if (currentView === 'month') {
+    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + dir, 1);
+  } else if (currentView === 'week') {
+    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), viewDate.getDate() + dir * 7);
+  } else {
+    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), viewDate.getDate() + dir);
+  }
+  render();
+}
+
+function updateNavLabel() {
+  const el = document.getElementById('nav-label');
+  if (currentView === 'month') {
+    el.textContent = MONTHS[viewDate.getMonth()] + ' ' + viewDate.getFullYear();
+  } else if (currentView === 'week') {
+    const start = weekStart(viewDate);
+    const end = new Date(start); end.setDate(end.getDate() + 6);
+    el.textContent = shortDate(start) + ' - ' + shortDate(end);
+  } else {
+    el.textContent = DAYS[viewDate.getDay()] + ', ' + MONTHS[viewDate.getMonth()] + ' ' + viewDate.getDate() + ', ' + viewDate.getFullYear();
+  }
+}
+
+function shortDate(d) {
+  return MONTHS[d.getMonth()].slice(0,3) + ' ' + d.getDate();
+}
+
+function weekStart(d) {
+  const r = new Date(d);
+  r.setDate(r.getDate() - r.getDay());
+  return r;
+}
+
+function isToday(d) {
+  return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+}
+
+function sameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+// ── Render ─────────────────────────────────────────────────────
+const container = document.getElementById('calendar-container');
+
+function render() {
+  updateNavLabel();
+  if (currentView === 'month') renderMonth();
+  else if (currentView === 'week') renderWeek();
+  else renderDay();
+}
+
+function eventChipHTML(ev, small) {
+  const et = eventTypes.find(t => t.id === ev.typeId);
+  if (!et) return '';
+  return `<div class="event-chip" style="background:${et.color}" title="${et.name}${ev.note ? '\n'+ev.note : ''}">${small ? '' : et.name}</div>`;
+}
+
+function renderMonth() {
+  const year = viewDate.getFullYear(), month = viewDate.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevMonthDays = new Date(year, month, 0).getDate();
+
+  let html = '<div class="calendar-grid">';
+  DAYS.forEach(d => html += `<div class="day-header">${d}</div>`);
+
+  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+  for (let i = 0; i < totalCells; i++) {
+    let date, outside = false;
+    if (i < firstDay) {
+      date = new Date(year, month - 1, prevMonthDays - firstDay + i + 1);
+      outside = true;
+    } else if (i >= firstDay + daysInMonth) {
+      date = new Date(year, month + 1, i - firstDay - daysInMonth + 1);
+      outside = true;
+    } else {
+      date = new Date(year, month, i - firstDay + 1);
+    }
+
+    const dk = dateKey(date);
+    const entry = dateEntries[dk];
+    const todayCls = isToday(date) ? ' today' : '';
+    const outsideCls = outside ? ' outside' : '';
+
+    html += `<div class="day-cell${todayCls}${outsideCls}" data-date="${dk}">`;
+    html += `<div class="day-number">${date.getDate()}</div>`;
+    if (entry && entry.note) html += `<div class="note-indicator"></div>`;
+    if (entry && entry.events.length) {
+      const max = 3;
+      entry.events.slice(0, max).forEach(ev => { html += eventChipHTML(ev, false); });
+      if (entry.events.length > max) html += `<div class="more-label">+${entry.events.length - max} more</div>`;
+    }
+    html += '</div>';
+  }
+
+  html += '</div>';
+  container.innerHTML = html;
+
+  container.querySelectorAll('.day-cell').forEach(cell => {
+    cell.addEventListener('click', () => {
+      viewDate = parseKey(cell.dataset.date);
+      currentView = 'day';
+      setActiveTab('day');
+      render();
+    });
+  });
+}
+
+function renderWeek() {
+  const start = weekStart(viewDate);
+
+  let html = '<div class="weekly-grid">';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    html += `<div class="week-day-header">${DAYS[i]}<br>${d.getDate()}</div>`;
+  }
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    const dk = dateKey(d);
+    const entry = dateEntries[dk];
+    const todayCls = isToday(d) ? ' today' : '';
+
+    html += `<div class="week-day-cell${todayCls}" data-date="${dk}">`;
+    if (entry && entry.note) html += `<div class="note-indicator"></div>`;
+    if (entry && entry.events.length) {
+      entry.events.forEach(ev => { html += eventChipHTML(ev, false); });
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  container.innerHTML = html;
+
+  container.querySelectorAll('.week-day-cell').forEach(cell => {
+    cell.addEventListener('click', () => {
+      viewDate = parseKey(cell.dataset.date);
+      currentView = 'day';
+      setActiveTab('day');
+      render();
+    });
+  });
+}
+
+function renderDay() {
+  const dk = dateKey(viewDate);
+  const entry = getEntry(dk);
+
+  let html = '<div class="daily-view">';
+  html += `<h2>${DAYS[viewDate.getDay()]}, ${MONTHS[viewDate.getMonth()]} ${viewDate.getDate()}, ${viewDate.getFullYear()}</h2>`;
+
+  // Add event to day
+  html += '<div class="daily-section"><h3>Add Event</h3>';
+  html += '<div class="add-event-to-day">';
+  html += '<select id="add-event-select"><option value="">Select an event...</option>';
+  eventTypes.forEach(et => {
+    html += `<option value="${et.id}">${et.name}</option>`;
+  });
+  html += '</select>';
+  html += '<button id="add-event-btn">Add</button>';
+  html += '</div></div>';
+
+  // Events on this day
+  html += '<div class="daily-section"><h3>Events</h3>';
+  if (entry.events.length === 0) {
+    html += '<p class="empty-state">No events for this day.</p>';
+  } else {
+    entry.events.forEach((ev, idx) => {
+      const et = eventTypes.find(t => t.id === ev.typeId);
+      if (!et) return;
+      html += `<div class="event-row">`;
+      html += `<div class="event-color" style="background:${et.color}"></div>`;
+      html += `<div class="event-info">`;
+      html += `<div class="event-name">${et.name}</div>`;
+      if (ev.note) html += `<div class="event-note">${escapeHTML(ev.note)}</div>`;
+      html += `</div>`;
+      html += `<div class="event-actions">`;
+      html += `<button class="note-btn" data-idx="${idx}">${ev.note ? 'Edit Note' : 'Add Note'}</button>`;
+      html += `<button class="remove-btn" data-idx="${idx}">Remove</button>`;
+      html += `</div>`;
+      html += `</div>`;
+    });
+  }
+  html += '</div>';
+
+  // Day note
+  html += '<div class="daily-section daily-note-area"><h3>Day Note</h3>';
+  html += `<textarea id="day-note-text" placeholder="Add a note for this day...">${escapeHTML(entry.note)}</textarea>`;
+  html += '<button class="save-note-btn" id="save-day-note-btn">Save Note</button>';
+  html += '</div>';
+
+  html += '</div>';
+  container.innerHTML = html;
+
+  // Wire up add event
+  document.getElementById('add-event-btn').addEventListener('click', () => {
+    const sel = document.getElementById('add-event-select');
+    if (!sel.value) return;
+    entry.events.push({ typeId: sel.value, note: '' });
+    persist();
+    render();
+  });
+
+  // Wire up remove buttons
+  container.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.idx);
+      entry.events.splice(idx, 1);
+      if (entry.events.length === 0 && !entry.note) delete dateEntries[dk];
+      persist();
+      render();
+    });
+  });
+
+  // Wire up note buttons
+  container.querySelectorAll('.note-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.idx);
+      openEventNoteModal(dk, idx);
+    });
+  });
+
+  // Wire up day note save
+  document.getElementById('save-day-note-btn').addEventListener('click', () => {
+    entry.note = document.getElementById('day-note-text').value.trim();
+    if (entry.events.length === 0 && !entry.note) delete dateEntries[dk];
+    persist();
+    render();
+  });
+}
+
+function escapeHTML(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ── Event type management ──────────────────────────────────────
+function renderEventTypeList() {
+  const ul = document.getElementById('event-type-list');
+  if (eventTypes.length === 0) {
+    ul.innerHTML = '<li style="color:#b2bec3;font-style:italic">No event types yet.</li>';
+    return;
+  }
+  ul.innerHTML = eventTypes.map(et => `
+    <li>
+      <div class="et-color" style="background:${et.color}"></div>
+      <span class="et-name">${escapeHTML(et.name)}</span>
+      <button class="et-edit" data-id="${et.id}">Edit</button>
+      <button class="et-delete" data-id="${et.id}">Delete</button>
+    </li>
+  `).join('');
+
+  ul.querySelectorAll('.et-edit').forEach(btn => {
+    btn.addEventListener('click', () => startEditEventType(btn.dataset.id));
+  });
+  ul.querySelectorAll('.et-delete').forEach(btn => {
+    btn.addEventListener('click', () => deleteEventType(btn.dataset.id));
+  });
+}
+
+function startEditEventType(id) {
+  const et = eventTypes.find(t => t.id === id);
+  if (!et) return;
+  document.getElementById('et-name').value = et.name;
+  document.getElementById('et-color').value = et.color;
+  document.getElementById('et-edit-id').value = id;
+  document.getElementById('et-form-title').textContent = 'Edit Event Type';
+  document.getElementById('et-save').textContent = 'Update';
+}
+
+function deleteEventType(id) {
+  if (!confirm('Delete this event type? It will be removed from all dates.')) return;
+  eventTypes = eventTypes.filter(t => t.id !== id);
+  // Remove from all date entries
+  for (const dk in dateEntries) {
+    dateEntries[dk].events = dateEntries[dk].events.filter(e => e.typeId !== id);
+    if (dateEntries[dk].events.length === 0 && !dateEntries[dk].note) delete dateEntries[dk];
+  }
+  persist();
+  renderEventTypeList();
+  render();
+}
+
+function resetEtForm() {
+  document.getElementById('et-name').value = '';
+  document.getElementById('et-color').value = '#6c5ce7';
+  document.getElementById('et-edit-id').value = '';
+  document.getElementById('et-form-title').textContent = 'Add New Event Type';
+  document.getElementById('et-save').textContent = 'Add';
+}
+
+document.getElementById('et-save').addEventListener('click', () => {
+  const name = document.getElementById('et-name').value.trim();
+  const color = document.getElementById('et-color').value;
+  const editId = document.getElementById('et-edit-id').value;
+  if (!name) return;
+
+  if (editId) {
+    const et = eventTypes.find(t => t.id === editId);
+    if (et) { et.name = name; et.color = color; }
+  } else {
+    eventTypes.push({ id: genId(), name, color });
+  }
+  persist();
+  resetEtForm();
+  renderEventTypeList();
+  render();
+});
+
+document.getElementById('manage-events-btn').addEventListener('click', () => {
+  resetEtForm();
+  renderEventTypeList();
+  document.getElementById('modal-manage').classList.add('open');
+});
+
+document.getElementById('et-cancel').addEventListener('click', () => {
+  document.getElementById('modal-manage').classList.remove('open');
+});
+
+// ── Event note modal ───────────────────────────────────────────
+function openEventNoteModal(dk, idx) {
+  const entry = dateEntries[dk];
+  if (!entry || !entry.events[idx]) return;
+  const ev = entry.events[idx];
+  const et = eventTypes.find(t => t.id === ev.typeId);
+  document.getElementById('event-note-title').textContent = 'Note: ' + (et ? et.name : 'Event');
+  document.getElementById('event-note-text').value = ev.note;
+  document.getElementById('en-date').value = dk;
+  document.getElementById('en-event-id').value = idx;
+  document.getElementById('modal-event-note').classList.add('open');
+}
+
+document.getElementById('en-save').addEventListener('click', () => {
+  const dk = document.getElementById('en-date').value;
+  const idx = parseInt(document.getElementById('en-event-id').value);
+  const note = document.getElementById('event-note-text').value.trim();
+  if (dateEntries[dk] && dateEntries[dk].events[idx] !== undefined) {
+    dateEntries[dk].events[idx].note = note;
+    persist();
+  }
+  document.getElementById('modal-event-note').classList.remove('open');
+  render();
+});
+
+document.getElementById('en-cancel').addEventListener('click', () => {
+  document.getElementById('modal-event-note').classList.remove('open');
+});
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ── View tabs ──────────────────────────────────────────────────
+function setActiveTab(view) {
+  document.querySelectorAll('.view-tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === view);
+  });
+}
+
+document.querySelectorAll('.view-tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentView = btn.dataset.view;
+    setActiveTab(currentView);
+    render();
+  });
+});
+
+document.getElementById('prev-btn').addEventListener('click', () => navigate(-1));
+document.getElementById('next-btn').addEventListener('click', () => navigate(1));
+document.getElementById('today-btn').addEventListener('click', () => {
+  viewDate = new Date();
+  render();
+});
+
+// ── Keyboard navigation ────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'ArrowLeft') navigate(-1);
+  else if (e.key === 'ArrowRight') navigate(1);
+});
+
+// ── Initial render ─────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
